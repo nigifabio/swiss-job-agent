@@ -116,7 +116,7 @@ With only the main profile nothing of this shows.
 ## Settings
 
 **Settings** (top menu) holds the search itself: search terms, titles to keep or skip, towns,
-languages, skills, sources, scan interval. Saving re-ranks the jobs already found, and when what is
+languages, skills, sources, scan interval. Saving re-ranks the jobs already found and moves the jobs in "new" that the new search would no longer find to "discarded" (reason: change of the search settings; shortlisted and applied jobs are never moved). When what is
 searched has changed (terms, titles, towns, languages, sources, work rate) a new scan starts by itself:
 the results are on the Jobs page a few minutes later. Changing your skills only re-ranks; it needs no scan.
 With the wizard enabled you can also **edit your profile** or **re-run the setup wizard** there.
@@ -198,6 +198,12 @@ those dates (job titles and companies, nothing else); **New address** makes the 
 - **The CV page is balanced.** Name and title at the top, contact details in a labelled band, your photo on the right.
   The type and the spacing grow until the last page is full, and a CV that would leave a few lines alone on a new page
   is tightened to end on the page before.
+- **CVs follow your profile.** When you change your profile, a translation, a role, your skills or your photo, the CVs
+  written for your jobs are written again by themselves. A CV you edited by hand is kept as you wrote it (its page notes
+  that your profile changed since, and "Rewrite the CV" brings it up to date).
+- **Translations follow your profile too.** After you edit your profile, your French, German or Italian version keeps
+  every text you translated, wherever it moved; new or changed texts appear in your own language until you translate
+  them, and the translation page marks them. A note on the job page says when a version needs a look.
 - **Photo** (CV page): upload a portrait once; it is placed at the top right of every CV made afterwards.
 
 ## A stronger profile

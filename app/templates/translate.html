@@ -2,6 +2,9 @@
 {% block body %}
 <p><a href="/cv">← back to CV</a></p>
 {% if saved >= 0 %}<div class="banner">Saved: {{ saved }} of {{ total }} texts translated. CVs and letters for jobs posted in this language now use them.</div>{% endif %}
+{% if unusable %}<div class="banner">Your profile changed a lot since this version was saved ({{ tr_date }}): the boxes are empty again. Translate what you want to see in this language.</div>
+{% elif unknown %}<div class="banner">Your profile was edited after this version was saved ({{ tr_date }}). Check each text: the boxes show your last translation.</div>
+{% elif todo %}<div class="banner">{{ todo | length }} text(s) are new or changed since your last translation: they are marked below. The others keep their translation.</div>{% endif %}
 <div class="card">
   {% set names = {"fr": "French", "de": "German", "it": "Italian", "en": "English"} %}
   <h2 style="margin-top:0">My profile {{ ("in " ~ names[lang]) | tr }}</h2>
@@ -9,8 +12,8 @@
     what you write here is what goes on your CV. A box left empty keeps the original text. Names, dates of birth and contact details stay as they are.</p>
   <form method="post" action="/profile/translate/{{ lang }}">
     {% for name, label, text, long in fields %}
-    <div class="pair">
-      <div><div class="k">{{ label | tr }}</div><div class="orig">{{ text }}</div></div>
+    <div class="pair{% if name in todo %} todo{% endif %}">
+      <div><div class="k">{{ label | tr }}{% if name in todo %} · <span class="bad">new or changed</span>{% endif %}</div><div class="orig">{{ text }}</div></div>
       <div>{% if long %}<textarea name="{{ name }}" rows="{{ [2, (text | length / 60) | round(0, 'ceil') | int] | max }}" aria-label="{{ label | tr }}">{{ done.get(name, "") }}</textarea>
         {% else %}<input name="{{ name }}" value="{{ done.get(name, '') }}" aria-label="{{ label | tr }}">{% endif %}</div>
     </div>

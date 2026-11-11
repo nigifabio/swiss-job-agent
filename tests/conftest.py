@@ -43,6 +43,7 @@ def env(tmp_path, monkeypatch):
 
     # "Scan now" runs inline in tests instead of leaking a background thread
     monkeypatch.setattr(mods["web"], "_start_background", lambda fn: fn())
+    monkeypatch.setattr(mods["web"], "_refresh_cvs", lambda: mods["tailor"].refresh_job_cvs())     # inline too, not counted as a scan
     import app as pkg
     for name in ("adzuna", "ats", "jobup", "jobroom", "remote", "careerjet", "jooble", "mailalerts", "pool"):
         setattr(pkg.providers, name, mods[f"providers.{name}"])

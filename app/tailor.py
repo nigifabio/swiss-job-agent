@@ -123,23 +123,17 @@ def localized(profile, job):
 
 
 def _translated(profile, job):
-    """(profile, lang) for a job: the translated profile in the posting's language when one exists
-    and matches profile.json item for item (name/contact always from profile.json); otherwise
-    the profile as is, in its own language."""
+    """(profile, lang) for a job: the profile in the posting's language when a version in it exists
+    (name/contact always from profile.json). It is built on the profile as it is now: what has a
+    translation is translated, what is new or changed since stays as written until translated
+    (see strength.aligned). Otherwise the profile as is, in its own language."""
+    from . import strength
     from .letter import language           # posting language, same rule as cover letters
     lang, own = language(job), _profile_lang(profile)
-    if lang != own and lang in HEADINGS and os.path.exists(translated_path(lang)):
-        try:
-            with open(translated_path(lang)) as f:
-                tr = json.load(f)
-        except (OSError, ValueError):
-            tr = None
-        if isinstance(tr, dict) and _same_shape(tr, profile):
-            merged = dict(profile)
-            merged.update({k: v for k, v in tr.items() if k not in ("name", "contact")})
-            merged["experience"] = [dict(e, **{k: t.get(k, e.get(k)) for k in ("title", "loc", "dates", "bullets")})
-                                    for e, t in zip(profile.get("experience", []), tr.get("experience", []))]
-            return merged, lang
+    if lang != own and lang in HEADINGS:
+        m = strength.aligned(profile, strength._load(lang))
+        if m is not None:
+            return strength.apply_fields(profile, m), lang
     return profile, own if own in HEADINGS else "en"
 
 
@@ -195,6 +189,58 @@ def version_path(vid):
 
 def build_version(profile, version):
     return render(profile, [], version_path(version["id"]), sections=parse_text(version["text"]))
+
+
+def text_hash(text):
+    import hashlib
+    return hashlib.sha256((text or "").encode()).hexdigest()[:16]
+
+
+def _inputs_fingerprint():
+    """Everything a job's CV is written from: profile, its versions in other languages, the roles, the
+    skills, the photo. When it changes, the CVs are written again (refresh_job_cvs)."""
+    import hashlib
+    from . import prefs, profiles
+    h = hashlib.sha256()
+    base = os.path.dirname(config.PROFILE_PATH) or "."
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        if name.startswith("profile") and name.endswith(".json"):
+            with open(os.path.join(base, name), "rb") as f:
+                h.update(name.encode() + f.read())
+    if os.path.exists(PHOTO):
+        st = os.stat(PHOTO)
+        h.update(f"photo{st.st_size}:{st.st_mtime_ns}".encode())
+    h.update(json.dumps([profiles.load(), prefs.summary(), config.SCORE_KEYWORDS], sort_keys=True, default=str).encode())
+    return h.hexdigest()[:20]
+
+
+def refresh_job_cvs():
+    """The CVs written for jobs follow the profile: after a change of the profile, a translation, a role,
+    the skills or the photo, each job's CV is written again from the profile, unless the person edited it
+    by hand (then its text is kept and only its PDF is made again, with the new name block and photo).
+    Returns how many were rewritten."""
+    from . import store
+    fp = _inputs_fingerprint()
+    if store.get_meta().get("cv_inputs") == fp:
+        return 0
+    store.set_meta(cv_inputs=fp, cv_inputs_at=store.now())
+    profile = load_profile()
+    if not profile:
+        return 0
+    n = 0
+    for job in store.list_jobs():
+        if not job.get("cv_text") or job.get("status") in ("discarded", "rejected"):
+            continue
+        try:
+            if job.get("cv_auto") and job["cv_auto"] == text_hash(job["cv_text"]):
+                new = draft_text(job, profile)
+                if new != job["cv_text"]:
+                    store.update_fields(job["id"], {"cv_text": new, "cv_auto": text_hash(new), "cv_at": fp})
+                    job["cv_text"], n = new, n + 1
+            build_from_text(job, profile, job["cv_text"])
+        except Exception as e:  # noqa: BLE001  (one odd job never stops the others)
+            print(f"[cv] job {job.get('id')}: {type(e).__name__}: {str(e)[:120]}")
+    return n
 
 
 def parse_text(text):

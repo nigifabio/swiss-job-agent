@@ -73,22 +73,93 @@ def fields(profile):
     return [f for f in out if (f[2] or "").strip()]
 
 
-def translation(profile, lang):
-    """{form name: translated text} from the saved translated profile ({} when none or out of step)."""
+def _load(lang):
     import json
     import os
     path = tailor.translated_path(lang)
     if not os.path.exists(path):
-        return {}
+        return None
     try:
         with open(path) as f:
             tr = json.load(f)
     except (OSError, ValueError):
+        return None
+    return tr if isinstance(tr, dict) else None
+
+
+def aligned(profile, tr):
+    """{form name of the CURRENT profile: its translation}, or None when the translation can't be used.
+    A translation saved with its originals ("_source") follows the profile however it changed: a text
+    still written the same keeps its translation wherever it moved; a new or changed text has none yet.
+    An older one (no originals kept) only lines up item by item, so it needs the same shape."""
+    if not isinstance(tr, dict):
+        return None
+    theirs = {n: v for n, _, v, _ in fields(tr)}
+    src = tr.get("_source")
+    if isinstance(src, dict):
+        by_text = {}
+        for n, original in src.items():
+            if n in theirs and isinstance(original, str):
+                by_text.setdefault(original, theirs[n])
+        return {n: by_text[t] for n, _, t, _ in fields(profile) if t in by_text}
+    if tailor._same_shape(tr, profile):
+        return {n: theirs[n] for n, _, _, _ in fields(profile) if n in theirs}
+    return None
+
+
+def apply_fields(profile, values):
+    """A copy of the profile with the texts of `values` ({form name: text}) put in their places."""
+    import copy
+    import re
+    out = copy.deepcopy(profile)
+    for name, text in values.items():
+        m = re.fullmatch(r"(expertise|education|extras)_(\d+)|exp_(\d+)_(title|dates)|exp_(\d+)_b_(\d+)|(headline|summary|extras_title)", name)
+        try:
+            if m.group(1):
+                out[m.group(1)][int(m.group(2))] = text
+            elif m.group(3):
+                out["experience"][int(m.group(3))][m.group(4)] = text
+            elif m.group(5):
+                out["experience"][int(m.group(5))]["bullets"][int(m.group(6))] = text
+            elif m.group(7):
+                out[m.group(7)] = text
+        except (AttributeError, IndexError, KeyError, TypeError):
+            continue
+    return out
+
+
+def translation_state(profile, lang):
+    """How the version in `lang` stands against the profile now, or None when there is none:
+    {"date", "usable", "todo": [form names with no translation yet], "unknown": an older version
+    the profile was edited after (which texts changed can't be told)}."""
+    import datetime
+    import os
+    tr = _load(lang)
+    if tr is None:
+        return None
+    path = tailor.translated_path(lang)
+    date = datetime.date.fromtimestamp(os.path.getmtime(path)).isoformat()
+    m = aligned(profile, tr)
+    if m is None:
+        return {"date": date, "usable": False, "todo": [], "unknown": False}
+    if isinstance(tr.get("_source"), dict):
+        known = set(tr["_source"].values())
+        return {"date": date, "usable": True, "todo": [n for n, _, t, _ in fields(profile) if t not in known], "unknown": False}
+    newer = os.path.exists(config.PROFILE_PATH) and os.path.getmtime(config.PROFILE_PATH) > os.path.getmtime(path) + 1
+    return {"date": date, "usable": True, "todo": [], "unknown": newer}
+
+
+def stale(state):
+    return bool(state) and (not state["usable"] or bool(state["todo"]) or state["unknown"])
+
+
+def translation(profile, lang):
+    """{form name: translated text} for the form, lined up with the profile as it is now ({} when none)."""
+    m = aligned(profile, _load(lang))
+    if not m:
         return {}
-    if not isinstance(tr, dict) or not tailor._same_shape(tr, profile):
-        return {}
-    mine, theirs = dict((n, v) for n, _, v, _ in fields(profile)), dict((n, v) for n, _, v, _ in fields(tr))
-    return {n: v for n, v in theirs.items() if n in mine and v != mine[n]}
+    mine = {n: v for n, _, v, _ in fields(profile)}
+    return {n: v for n, v in m.items() if n in mine and v != mine[n]}
 
 
 def save_translation(profile, lang, form):
@@ -110,6 +181,7 @@ def save_translation(profile, lang, form):
     for i, e in enumerate(tr.get("experience") or []):
         e["title"], e["dates"] = get(f"exp_{i}_title", e.get("title", "")), get(f"exp_{i}_dates", e.get("dates", ""))
         e["bullets"] = [get(f"exp_{i}_b_{k}", b) for k, b in enumerate(e.get("bullets") or [])]
+    tr["_source"] = {n: v for n, _, v, _ in fields(profile)}      # the originals: lets the translation follow later edits
     path = tailor.translated_path(lang)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:

@@ -29,6 +29,10 @@ SECURITY_HEADERS = {"X-Frame-Options": "DENY", "X-Content-Type-Options": "nosnif
                     "Referrer-Policy": "same-origin", "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"}
 
 
+# pages whose saving can change what a job's CV is written from (profile, translations, roles, photo, skills)
+CV_INPUTS = ("/onboarding/review", "/profile/translate/", "/cv/profiles", "/cv/photo", "/settings", "/skills")
+
+
 def _cross_site(request):
     """A state-changing request sent by another site (CSRF), judged from Sec-Fetch-Site / Origin."""
     if request.method in ("GET", "HEAD", "OPTIONS"):
@@ -46,6 +50,8 @@ async def require_access(request: Request, call_next):
     if _cross_site(request):
         return PlainTextResponse("Cross-site request refused", status_code=403)
     resp = await _guarded(request, call_next)
+    if request.method == "POST" and resp.status_code in (200, 303) and request.url.path.startswith(CV_INPUTS):
+        _refresh_cvs()                                     # the CVs written for jobs follow the profile
     for k, v in SECURITY_HEADERS.items():
         resp.headers.setdefault(k, v)
     return resp
@@ -211,9 +217,33 @@ def job_detail(request: Request, jid: int):
         "job": job, "statuses": store.STATUSES, "reasons": store.DISCARD_REASONS, "desc_html": desc_html, "have": have, "missing": missing,
         "avoided": avoided,
         "methods": store.APPLY_METHODS, "letter_engine": letter.config_note(), "cv_note": tailor.cv_note(),
+        "cv_state": _cv_state(job), "tr_state": _tr_state(profile, job),
         "can_tailor": tailor.load_profile() is not None,
         "has_cv": os.path.exists(tailor.cv_path(jid)),
     })
+
+
+def _cv_state(job):
+    """How the job's CV text stands: "" (written by the app: it follows the profile), "edited" (by hand: kept),
+    "edited_stale" (by hand, and the profile changed since), "legacy" (written before CVs followed the profile)."""
+    if not job.get("cv_text"):
+        return ""
+    if not job.get("cv_auto"):
+        return "legacy"
+    if job["cv_auto"] == tailor.text_hash(job["cv_text"]):
+        return ""
+    return "edited_stale" if job.get("cv_at") != tailor._inputs_fingerprint() else "edited"
+
+
+def _tr_state(profile, job):
+    """The version of the profile in the posting's language, when it needs a look: {"lang", "date", "usable", "todo", "unknown"}."""
+    if not profile:
+        return None
+    lang, own = letter.language(job), tailor._profile_lang(profile)
+    if lang == own or lang not in tailor.HEADINGS:
+        return None
+    st = strength.translation_state(profile, lang)
+    return dict(st, lang=lang) if strength.stale(st) else None
 
 
 @app.post("/job/{jid}/cv")
@@ -225,7 +255,9 @@ def make_cv(jid: int, source: str = Form("")):
         return PlainTextResponse("No job or no candidate profile configured.", status_code=404)
     version = store.cv_version(int(source)) if source.isdigit() else None
     text = version["text"] if version else tailor.draft_text(job, profile)     # written out first: the person can edit it
-    store.update_fields(jid, {"cv_text": text, **({"cv_version": version["name"]} if version else {})})
+    # cv_auto: the text the app wrote ("-" for one of the person's own versions): an unedited CV follows the profile
+    store.update_fields(jid, {"cv_text": text, "cv_auto": "-" if version else tailor.text_hash(text), "cv_at": tailor._inputs_fingerprint(),
+                              **({"cv_version": version["name"]} if version else {})})
     tailor.build_from_text(job, profile, text)
     return RedirectResponse(f"/job/{jid}#cv", status_code=303)
 
@@ -238,7 +270,7 @@ def save_cv(jid: int, text: str = Form(""), then: str = Form(""), name: str = Fo
     if not job or not profile:
         return PlainTextResponse("No job or no candidate profile configured.", status_code=404)
     text = text[:tailor.MAX_CV_TEXT]
-    fields, kept = {"cv_text": text}, ""
+    fields, kept = {"cv_text": text, "cv_at": tailor._inputs_fingerprint()}, ""      # cv_at: what the CV was written from
     if then in ("version", "default"):
         name = " ".join(name.split())[:60] or ((store.default_cv_version() or {}).get("name") if then == "default" else "") \
             or (job.get("title") or "CV")[:60]
@@ -546,6 +578,10 @@ def keep(request: Request, jid: int, next: str = Form(""), twins: str = Form("")
     return _quick(request, "kept", next, "/jobs?status=new")
 
 
+def _refresh_cvs():
+    threading.Thread(target=tailor.refresh_job_cvs, daemon=True).start()
+
+
 def _start_background(fn):
     threading.Thread(target=fn, daemon=True).start()
 
@@ -683,6 +719,7 @@ def _cv_ctx(profile, **extra):
            "translatable": [l for l in ("fr", "de", "it", "en") if l != own] if profile else [],
            "built": os.path.exists(tailor.CUSTOM_CV), "prefs": prefs.summary(),
            "versions": tailor.profile_versions(),
+           "stale_langs": [l for l in ("fr", "de", "it", "en") if l != own and strength.stale(strength.translation_state(profile, l))] if profile else [],
            "roles": [{"id": r["id"], "label": roles.label(r, i18n.current())} for r in roles.ROLES], "role_default": first}
     ctx.update(extra)
     return ctx
@@ -727,8 +764,10 @@ def translate_form(request: Request, lang: str, saved: int = -1):
     if not profile:
         return RedirectResponse("/cv", status_code=303)
     fields = strength.fields(profile)
+    st = strength.translation_state(profile, lang) or {}
     return render(request, "translate.html", {"lang": lang, "fields": fields, "done": strength.translation(profile, lang),
-                                              "saved": saved, "total": len(fields)})
+                                              "saved": saved, "total": len(fields), "todo": set(st.get("todo") or []),
+                                              "unknown": st.get("unknown"), "unusable": st and not st.get("usable"), "tr_date": st.get("date", "")})
 
 
 @app.post("/profile/translate/{lang}")
@@ -1226,8 +1265,8 @@ def _current_settings():
 
 
 @app.get("/settings", response_class=HTMLResponse)
-def settings_page(request: Request, saved: int = 0, scan: int = 0):
-    return render(request, "settings.html", {"s": _current_settings(), "saved": saved, "rescored": saved, "scan": scan,
+def settings_page(request: Request, saved: int = 0, scan: int = 0, removed: int = 0):
+    return render(request, "settings.html", {"s": _current_settings(), "saved": saved, "rescored": saved, "scan": scan, "removed": removed,
                                              "feed": agenda.address(_base(request))})
 
 
@@ -1242,8 +1281,10 @@ async def settings_save(request: Request):
     config.save_settings(new)
     prefs.invalidate()
     fetch.rescore_all()
-    scan = _searched() != before and _rescan()         # what is searched changed: look for jobs now
-    return RedirectResponse("/settings?saved=1" + ("&scan=1" if scan else ""), status_code=303)
+    changed = _searched() != before
+    removed = tune.apply() if changed else 0           # jobs in "new" the new settings wouldn't find: out of the list
+    scan = changed and _rescan()                       # what is searched changed: look for jobs now
+    return RedirectResponse("/settings?saved=1" + ("&scan=1" if scan else "") + (f"&removed={removed}" if removed else ""), status_code=303)
 
 
 # ---- CV for a target role -----------------------------------------------------------------

@@ -69,7 +69,7 @@
   <strong>CV languages</strong>
   <p class="muted" style="margin:4px 0 8px">A job's CV and cover letter use the posting's language when your profile has a version in it; otherwise the original.</p>
   {% for lang, state in versions | dictsort %}
-    <span class="chip {{ 'have' if state.startswith('ok') else 'miss' }}">{{ lang | upper }} · {{ state }}</span>
+    <span class="chip {{ 'have' if state.startswith('ok') else 'miss' }}">{{ lang | upper }} · {{ state }}</span>{% if lang in stale_langs %} <a class="bad" href="/profile/translate/{{ lang }}">⚠ to update</a>{% endif %}
   {% endfor %}
   <p style="margin:8px 0 0"><span class="muted">Write your profile in another language, next to the original:</span>
     {% for l in translatable %}<a class="btn small ghost" href="/profile/translate/{{ l }}">{{ l | upper }}</a> {% endfor %}</p>

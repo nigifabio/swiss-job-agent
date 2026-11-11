@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   interview_at    TEXT,
   docs            TEXT,
   cv_text         TEXT,
+  cv_auto         TEXT,
+  cv_at           TEXT,
   profile         INTEGER DEFAULT 0,
   profiles        TEXT,
   profile_locked  INTEGER DEFAULT 0
@@ -115,7 +117,7 @@ MIGRATIONS = [
     ("outcome_note", "TEXT"), ("enriched_at", "TEXT"), ("letter", "TEXT"), ("loose_key", "TEXT"),
     ("dimmed", "INTEGER DEFAULT 0"), ("discard_reason", "TEXT"),
     ("orp_deadline", "TEXT"), ("followed_up_at", "TEXT"), ("url_checked_at", "TEXT"), ("closed_at", "TEXT"),
-    ("commute_min", "INTEGER"), ("interview_at", "TEXT"), ("docs", "TEXT"), ("cv_text", "TEXT"),
+    ("commute_min", "INTEGER"), ("interview_at", "TEXT"), ("docs", "TEXT"), ("cv_text", "TEXT"), ("cv_auto", "TEXT"), ("cv_at", "TEXT"),
     ("profile", "INTEGER DEFAULT 0"), ("profiles", "TEXT"), ("profile_locked", "INTEGER DEFAULT 0"),    # main tag, every tag, chosen by hand
 ]
 
@@ -350,7 +352,7 @@ def keep(jid):
 def update_fields(jid, fields):
     allowed = ["contact", "recruiter", "cv_version", "applied_date", "followup_date", "notes",
                "work_rate", "apply_method", "orp_assigned", "outcome_note", "location", "letter",
-               "orp_deadline", "followed_up_at", "interview_at", "docs", "cv_text"]
+               "orp_deadline", "followed_up_at", "interview_at", "docs", "cv_text", "cv_auto", "cv_at"]
     sets, vals = [], []
     for k in allowed:
         if k in fields:

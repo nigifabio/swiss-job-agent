@@ -140,6 +140,13 @@
 <div class="card" id="cv">
   <strong>CV for this job</strong> <span class="muted">{{ cv_note }}</span>
   {% if multi_profiles %}<span class="muted">Written with the profile “{{ ptags(job)[0][1] }}”.</span>{% endif %}
+  {% if tr_state %}<p class="banner" style="margin:8px 0">{% if not tr_state.usable %}Your {{ tr_state.lang | upper }} version of the profile no longer matches it, so this is written in your profile's own language.
+    {% elif tr_state.todo %}{{ tr_state.todo | length }} text(s) of your profile are new or changed and not translated into {{ tr_state.lang | upper }} yet: they appear as you wrote them.
+    {% else %}Your profile was edited after your {{ tr_state.lang | upper }} version was saved ({{ tr_state.date }}): check that it still says the same.{% endif %}
+    <a href="/profile/translate/{{ tr_state.lang }}">Update the {{ tr_state.lang | upper }} version →</a></p>{% endif %}
+  {% if cv_state == "edited_stale" %}<p class="banner" style="margin:8px 0">You edited this CV by hand, so it was not rewritten when your profile changed. “Rewrite the CV” brings it up to date (your edits would be replaced).</p>
+  {% elif cv_state == "legacy" %}<p class="muted" style="margin:8px 0">This CV was written before CVs followed your profile: press “Rewrite the CV” once and from then on it updates by itself when your profile changes.</p>
+  {% elif job.cv_text and not cv_state %}<p class="muted" style="margin:8px 0">✓ Kept up to date: when you change your profile, this CV is written again. Edit it by hand and it is kept as you wrote it.</p>{% endif %}
   <form method="post" action="/job/{{ job.id }}/cv" style="margin:8px 0"{% if job.cv_text %} onsubmit="return confirm('Write the CV again from your profile? Your edits to this text will be lost.')"{% endif %}>
     {% if cv_versions %}<select name="source" aria-label="Start from" style="width:auto;max-width:100%">
       <option value="">From my profile, tailored to this job</option>

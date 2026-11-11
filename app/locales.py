@@ -922,6 +922,29 @@ _PROFILE_EDIT = [
     ('>Delete this profile</button>', '>Supprimer ce profil</button>', '>Dieses Profil löschen</button>'),
 ]
 
+# translations that follow the profile, CVs kept up to date, settings that tidy the list
+_DETAIL += [
+    ("Your {{ tr_state.lang | upper }} version of the profile no longer matches it, so this is written in your profile's own language.", 'Votre version {{ tr_state.lang | upper }} du profil ne lui correspond plus : ce texte est donc rédigé dans la langue de votre profil.', 'Ihre {{ tr_state.lang | upper }}-Version des Profils passt nicht mehr dazu, deshalb ist dieser Text in der Sprache Ihres Profils geschrieben.'),
+    ('{{ tr_state.todo | length }} text(s) of your profile are new or changed and not translated into {{ tr_state.lang | upper }} yet: they appear as you wrote them.', '{{ tr_state.todo | length }} texte(s) de votre profil sont nouveaux ou modifiés et pas encore traduits en {{ tr_state.lang | upper }} : ils apparaissent tels que vous les avez écrits.', '{{ tr_state.todo | length }} Text(e) Ihres Profils sind neu oder geändert und noch nicht auf {{ tr_state.lang | upper }} übersetzt: Sie erscheinen so, wie Sie sie geschrieben haben.'),
+    ('Your profile was edited after your {{ tr_state.lang | upper }} version was saved ({{ tr_state.date }}): check that it still says the same.', "Votre profil a été modifié après l'enregistrement de votre version {{ tr_state.lang | upper }} ({{ tr_state.date }}) : vérifiez qu'elle dit toujours la même chose.", 'Ihr Profil wurde nach dem Speichern Ihrer {{ tr_state.lang | upper }}-Version ({{ tr_state.date }}) geändert: Prüfen Sie, ob sie noch dasselbe sagt.'),
+    ('>Update the {{ tr_state.lang | upper }} version →</a>', '>Mettre à jour la version {{ tr_state.lang | upper }} →</a>', '>{{ tr_state.lang | upper }}-Version aktualisieren →</a>'),
+    ('You edited this CV by hand, so it was not rewritten when your profile changed. “Rewrite the CV” brings it up to date (your edits would be replaced).', "Vous avez modifié ce CV à la main : il n'a donc pas été réécrit quand votre profil a changé. « Réécrire le CV » le met à jour (vos modifications seraient remplacées).", 'Sie haben diesen Lebenslauf von Hand bearbeitet, deshalb wurde er bei der Änderung Ihres Profils nicht neu geschrieben. «Lebenslauf neu schreiben» bringt ihn auf den neuesten Stand (Ihre Änderungen würden ersetzt).'),
+    ('This CV was written before CVs followed your profile: press “Rewrite the CV” once and from then on it updates by itself when your profile changes.', 'Ce CV a été écrit avant que les CV suivent votre profil : appuyez une fois sur « Réécrire le CV » et ensuite il se mettra à jour tout seul quand votre profil change.', 'Dieser Lebenslauf wurde geschrieben, bevor Lebensläufe Ihrem Profil folgten: Drücken Sie einmal «Lebenslauf neu schreiben», danach aktualisiert er sich von selbst, wenn sich Ihr Profil ändert.'),
+    ('✓ Kept up to date: when you change your profile, this CV is written again. Edit it by hand and it is kept as you wrote it.', "✓ Tenu à jour : quand vous modifiez votre profil, ce CV est réécrit. Modifiez-le à la main et il est gardé tel que vous l'avez écrit.", '✓ Aktuell gehalten: Wenn Sie Ihr Profil ändern, wird dieser Lebenslauf neu geschrieben. Bearbeiten Sie ihn von Hand, bleibt er so, wie Sie ihn geschrieben haben.'),
+]
+_TRANSLATE += [
+    ('Your profile changed a lot since this version was saved ({{ tr_date }}): the boxes are empty again. Translate what you want to see in this language.', "Votre profil a beaucoup changé depuis l'enregistrement de cette version ({{ tr_date }}) : les cases sont de nouveau vides. Traduisez ce que vous voulez voir dans cette langue.", 'Ihr Profil hat sich seit dem Speichern dieser Version ({{ tr_date }}) stark verändert: Die Felder sind wieder leer. Übersetzen Sie, was Sie in dieser Sprache sehen möchten.'),
+    ('Your profile was edited after this version was saved ({{ tr_date }}). Check each text: the boxes show your last translation.', "Votre profil a été modifié après l'enregistrement de cette version ({{ tr_date }}). Vérifiez chaque texte : les cases montrent votre dernière traduction.", 'Ihr Profil wurde nach dem Speichern dieser Version ({{ tr_date }}) geändert. Prüfen Sie jeden Text: Die Felder zeigen Ihre letzte Übersetzung.'),
+    ('{{ todo | length }} text(s) are new or changed since your last translation: they are marked below. The others keep their translation.', '{{ todo | length }} texte(s) sont nouveaux ou modifiés depuis votre dernière traduction : ils sont signalés ci-dessous. Les autres gardent leur traduction.', '{{ todo | length }} Text(e) sind seit Ihrer letzten Übersetzung neu oder geändert: Sie sind unten markiert. Die anderen behalten ihre Übersetzung.'),
+    ('<span class="bad">new or changed</span>', '<span class="bad">nouveau ou modifié</span>', '<span class="bad">neu oder geändert</span>'),
+]
+_CV += [
+    ('>⚠ to update</a>', '>⚠ à mettre à jour</a>', '>⚠ zu aktualisieren</a>'),
+]
+_SETTINGS += [
+    (' {{ removed }} job(s) in “new” that these settings would not find were moved to Discarded (reason: change of the search settings).', ' {{ removed }} offre(s) dans « nouvelles » que ces réglages ne trouveraient pas ont été déplacées dans Écartées (motif : changement des réglages).', ' {{ removed }} Stelle(n) unter «neu», die diese Einstellungen nicht finden würden, wurden zu Verworfen verschoben (Grund: Änderung der Sucheinstellungen).'),
+]
+
 TEMPLATES = {
     "base.html": _BASE, "_apply_prompt.html": _APPLY_PROMPT, "_chip.html": _CHIP, "dashboard.html": _DASHBOARD,
     "detail.html": _DETAIL, "add.html": _ADD, "posting.html": _POSTING, "report.html": _REPORT, "stats.html": _STATS, "cv.html": _CV,
