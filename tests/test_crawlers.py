@@ -425,3 +425,25 @@ def test_jobicy_remote_jobs_open_to_switzerland_or_europe(env, net, monkeypatch)
     net["https://jobicy.com/api/v2/remote-jobs"] = lambda r: jresp({"oops": 1})
     with env.http.Http() as c, pytest.raises(ValueError):
         env.providers.remote._jobicy(c, [], set())
+
+
+def test_transient_site_errors_are_retried(env, net):
+    """A Cloudflare 521 or a 200 maintenance page in place of JSON: tried again before the source counts as failed."""
+    calls = []
+
+    def flaky(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(521)
+        if len(calls) == 2:
+            return httpx.Response(200, text="<html>Down for maintenance</html>", headers={"content-type": "text/html"})
+        return jresp({"ok": True})
+    net["https://wd.example/"] = flaky
+    with env.http.Http() as h:
+        assert h.json("https://wd.example/api", method="POST", json={}) == {"ok": True} and len(calls) == 3
+    calls.clear()
+    net["https://wd.example/"] = lambda request: (calls.append(1), httpx.Response(200, text="not json"))[1]
+    import pytest
+    with env.http.Http() as h, pytest.raises(ValueError):
+        h.json("https://wd.example/api")
+    assert len(calls) == 3                                     # bounded: then the source reports its error as before

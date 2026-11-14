@@ -1,7 +1,9 @@
 """Polite, resilient HTTP for the crawlers.
 
-- Retries timeouts, connection errors, 429 and 5xx with exponential backoff
-  (honouring Retry-After, capped at 60 s); other 4xx fail immediately.
+- Retries timeouts, connection errors, 429 and 5xx (Cloudflare's 52x included) with exponential
+  backoff (honouring Retry-After, capped at 60 s); other 4xx fail immediately.
+- json(): a page that answers 200 with something that isn't JSON (a maintenance or "checking your
+  browser" page) is retried the same way before giving up.
 - Optional minimum gap between two requests to the same host (min_gap).
 - Tests swap TRANSPORT for an httpx.MockTransport and SLEEP for a no-op.
 """
@@ -11,7 +13,7 @@ import httpx
 
 TRANSPORT = None          # tests: httpx.MockTransport(handler)
 SLEEP = time.sleep        # tests: lambda s: None
-RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_STATUS = {429, 500, 502, 503, 504, 520, 521, 522, 523, 524}     # 52x: Cloudflare can't reach the site behind it
 UA = "swiss-job-agent (+self-hosted job tracker)"
 
 
@@ -66,4 +68,12 @@ class Http:
         raise RuntimeError("unreachable")
 
     def json(self, url, method="GET", **kw):
-        return self.request(method, url, **kw).json()
+        for attempt in range(1, self.tries + 1):
+            r = self.request(method, url, **kw)
+            try:
+                return r.json()
+            except ValueError:
+                if attempt == self.tries:
+                    raise
+                SLEEP(self.backoff * 2 ** (attempt - 1))
+        raise RuntimeError("unreachable")
