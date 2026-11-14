@@ -43,13 +43,20 @@ the `jobup` source has them with the real employer.
 ## Public boards (everybody gets them)
 
 `app/watchlists/public.json` lists large Swiss employers and administrations that are crawled for every person,
-on top of their own watchlist (the title, place and language filters still decide what is kept). Today:
+on top of their own watchlist (the title, place and language filters still decide what is kept). Today (BCV too, below):
 
 | Employer | System | What |
 |---|---|---|
 | État de Vaud | Oracle Recruiting | the canton's administration, courts, schools, social services |
 | CHUV | Hireserve | the university hospital in Lausanne: care, administration, technical, research |
 | EPFL | SAP SuccessFactors | research, technical and administrative jobs in Lausanne |
+| Lombard Odier | Workday | private bank, Geneva |
+| Union Bancaire Privée (UBP) | Oracle Recruiting | private bank, Geneva |
+| Edmond de Rothschild | Oracle Recruiting | private bank, Geneva |
+| EFG International | Oracle Recruiting | private bank, Geneva, Lugano, Zurich |
+| Vontobel | Workday | bank, Zurich and Geneva |
+| Julius Baer | Workday | private bank, Zurich, Geneva, Lugano |
+| Swissquote | SmartRecruiters | online bank, Gland |
 | BCV | SAP SuccessFactors | Banque Cantonale Vaudoise |
 | SICPA | SAP SuccessFactors | Prilly head office (and sites abroad, filtered out by your towns) |
 | État de Genève | the canton's own list page | administration, police, schools, social services |

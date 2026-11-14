@@ -83,5 +83,40 @@
     "company": "SICPA",
     "ats": "successfactors",
     "slug": "jobs.sicpa.com"
+  },
+  {
+    "company": "Lombard Odier",
+    "ats": "workday",
+    "slug": "lombardodier/wd3/Lombard_Odier_Careers"
+  },
+  {
+    "company": "Union Bancaire Privée (UBP)",
+    "ats": "oracle",
+    "slug": "iaadtu.fa.ocs.oraclecloud.eu/CX_1"
+  },
+  {
+    "company": "Edmond de Rothschild",
+    "ats": "oracle",
+    "slug": "evht.fa.ocs.oraclecloud.eu/CX_2001"
+  },
+  {
+    "company": "EFG International",
+    "ats": "oracle",
+    "slug": "fa-eqai-saasfaprod1.fa.ocs.oraclecloud.com/CX_1"
+  },
+  {
+    "company": "Vontobel",
+    "ats": "workday",
+    "slug": "vontobel/wd3/Vontobel_External_Career"
+  },
+  {
+    "company": "Julius Baer",
+    "ats": "workday",
+    "slug": "juliusbaer/wd3/External"
+  },
+  {
+    "company": "Swissquote",
+    "ats": "smartrecruiters",
+    "slug": "swissquote"
   }
 ]
